@@ -1,9 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.config import settings
 from api.core.database import get_db_session
+from api.core.rate_limit import limiter
 from api.core.security import extract_login_credentials, get_current_user
 from api.models.user import User
 from api.schemas.auth import (
@@ -26,7 +28,9 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     description="Authenticates admin/staff credentials via JSON or OAuth2 form-urlencoded (Swagger 'Authorize').",
     openapi_extra=LOGIN_OPENAPI_EXTRA,
 )
+@limiter.limit(settings.rate_limit.auth_limit)
 async def login(
+    request: Request,  # noqa: ARG001
     credentials: Annotated[LoginCredentials, Depends(extract_login_credentials)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Token:
@@ -39,7 +43,9 @@ async def login(
     response_model=Token,
     include_in_schema=False,
 )
+@limiter.limit(settings.rate_limit.auth_limit)
 async def token_alias(
+    request: Request,  # noqa: ARG001
     credentials: Annotated[LoginCredentials, Depends(extract_login_credentials)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Token:
@@ -48,7 +54,9 @@ async def token_alias(
 
 
 @router.post("/refresh", response_model=Token)
+@limiter.limit(settings.rate_limit.auth_limit)
 async def refresh_token(
+    request: Request,  # noqa: ARG001
     payload: TokenRefreshRequest,
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Token:
@@ -69,7 +77,9 @@ async def get_my_profile(
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
 )
+@limiter.limit(settings.rate_limit.auth_limit)
 async def setup_initial_admin(
+    request: Request,  # noqa: ARG001
     payload: UserCreate,
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> UserResponse:
