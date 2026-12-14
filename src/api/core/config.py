@@ -5,7 +5,7 @@ from importlib.metadata import version as pkg_version
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode
 
 PROJECT_ROOT: Path = Path(__file__).resolve().parents[3]
@@ -30,11 +30,17 @@ def get_project_version() -> str:
         return "0.1.0"
 
 
+DEV_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5432/cyns_hub"
+DEV_JWT_SECRET_KEY = "cyns-hub-super-secret-key-change-in-production-min-32-chars"
+DEV_PAYSTACK_SECRET_KEY = "sk_test_mock_secret_key_for_dev"
+DEV_PAYSTACK_PUBLIC_KEY = "pk_test_mock_public_key_for_dev"
+
+
 class DatabaseConfig(BaseSettings):
     """Database connection and connection pool configuration."""
 
     url: str = Field(
-        default="postgresql+asyncpg://postgres:francis@localhost:5432/cyns_hub",
+        default=DEV_DATABASE_URL,
         validation_alias=AliasChoices("DATABASE_URL", "database_url"),
         description="Full asyncpg database connection string",
     )
@@ -59,12 +65,12 @@ class PaystackConfig(BaseSettings):
     """Paystack payment gateway configuration."""
 
     secret_key: str = Field(
-        default="sk_test_mock_secret_key_for_dev",
+        default=DEV_PAYSTACK_SECRET_KEY,
         validation_alias=AliasChoices("PAYSTACK_SECRET_KEY", "paystack_secret_key"),
         description="Paystack secret API key",
     )
     public_key: str = Field(
-        default="pk_test_mock_public_key_for_dev",
+        default=DEV_PAYSTACK_PUBLIC_KEY,
         validation_alias=AliasChoices("PAYSTACK_PUBLIC_KEY", "paystack_public_key"),
         description="Paystack public API key",
     )
@@ -267,10 +273,37 @@ class Config(BaseSettings):
     cors: CorsConfig = Field(default_factory=CorsConfig)
 
     # Authentication & Security
-    jwt_secret_key: str = "cyns-hub-super-secret-key-change-in-production-min-32-chars"
+    jwt_secret_key: str = DEV_JWT_SECRET_KEY
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
     refresh_token_expire_days: int = 7
+
+    @model_validator(mode="after")
+    def validate_non_dev_secrets(self) -> "Config":
+        """Reject placeholder secrets and local defaults outside dev/test environments."""
+        if self.env.lower() in {"development", "dev", "test", "testing"}:
+            return self
+
+        errors: list[str] = []
+        if self.jwt_secret_key == DEV_JWT_SECRET_KEY or len(self.jwt_secret_key) < 32:
+            errors.append(
+                "JWT_SECRET_KEY must be set to a unique secret of at least 32 characters in non-dev environments."
+            )
+        if self.db.url == DEV_DATABASE_URL:
+            errors.append(
+                "DATABASE_URL must be explicitly configured in non-dev environments."
+            )
+        if self.paystack.secret_key == DEV_PAYSTACK_SECRET_KEY:
+            errors.append(
+                "PAYSTACK_SECRET_KEY must not use the dev placeholder in non-dev environments."
+            )
+        if self.paystack.public_key == DEV_PAYSTACK_PUBLIC_KEY:
+            errors.append(
+                "PAYSTACK_PUBLIC_KEY must not use the dev placeholder in non-dev environments."
+            )
+        if errors:
+            raise ValueError("Invalid non-dev configuration: " + " ".join(errors))
+        return self
 
 
 @lru_cache
