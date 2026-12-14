@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from slowapi.errors import RateLimitExceeded
 
@@ -38,6 +39,17 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(RequestLoggingMiddleware)
+# Registered last so CORSMiddleware is outermost: preflight OPTIONS bypasses
+# rate limiting, and 429/error responses still carry Access-Control-Allow-Origin.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors.allowed_origins,
+    allow_credentials=settings.cors.allow_credentials,
+    allow_methods=settings.cors.allow_methods,
+    allow_headers=settings.cors.allow_headers,
+    expose_headers=settings.cors.expose_headers,
+    max_age=settings.cors.max_age,
+)
 app.include_router(v1_router)
 
 
