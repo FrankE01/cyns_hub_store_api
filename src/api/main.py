@@ -3,10 +3,16 @@ from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import FastAPI, Response
 from fastapi.responses import RedirectResponse
+from slowapi.errors import RateLimitExceeded
 
 from api.core.config import settings
 from api.core.database import engine, init_db
 from api.core.logging import RequestLoggingMiddleware, logger, setup_logging
+from api.core.rate_limit import (
+    RateLimitMiddleware,
+    limiter,
+    rate_limit_exceeded_handler,
+)
 from api.routers.v1 import v1_router
 
 setup_logging(log_level=settings.log_level, json_format=settings.json_logs)
@@ -28,6 +34,9 @@ app: FastAPI = FastAPI(
     lifespan=lifespan,
 )
 
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
+app.add_middleware(RateLimitMiddleware)
 app.add_middleware(RequestLoggingMiddleware)
 app.include_router(v1_router)
 

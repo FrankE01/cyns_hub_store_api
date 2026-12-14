@@ -4,7 +4,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.config import settings
 from api.core.database import get_db_session
+from api.core.rate_limit import limiter
 from api.schemas.payment import (
     ManualPaymentSubmitRequest,
     PaymentInitializeRequest,
@@ -24,7 +26,9 @@ router = APIRouter(prefix="/payments", tags=["Payments"])
     summary="Initialize Paystack payment",
     description="Initiates an online payment transaction for an existing order.",
 )
+@limiter.limit(settings.rate_limit.payment_limit)
 async def initialize_payment(
+    request: Request,  # noqa: ARG001
     payload: PaymentInitializeRequest,
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> PaymentInitializeResponse:
@@ -50,7 +54,9 @@ async def initialize_payment(
     summary="Verify Paystack transaction",
     description="Polls or validates transaction outcome with Paystack upon return to storefront.",
 )
+@limiter.limit(settings.rate_limit.payment_limit)
 async def verify_payment(
+    request: Request,  # noqa: ARG001
     reference: str,
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> PaymentResponse:
@@ -64,6 +70,7 @@ async def verify_payment(
     summary="Paystack webhook endpoint",
     description="Cryptographically verified webhook handler for Paystack charge events.",
 )
+@limiter.limit(settings.rate_limit.webhook_limit)
 async def paystack_webhook(
     request: Request,
     db: Annotated[AsyncSession, Depends(get_db_session)],
@@ -102,7 +109,9 @@ async def paystack_webhook(
     summary="Submit direct Mobile Money receipt",
     description="Customer submits MoMo transaction ID or cash deposit reference for manual verification.",
 )
+@limiter.limit(settings.rate_limit.payment_limit)
 async def submit_manual_payment(
+    request: Request,  # noqa: ARG001
     payload: ManualPaymentSubmitRequest,
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> PaymentResponse:

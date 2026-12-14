@@ -3,7 +3,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.config import settings
 from api.core.database import get_db_session
+from api.core.rate_limit import limiter
 from api.schemas.analytics import EventBatchCreate, EventCreate, EventResponse
 from api.services.analytics import analytics_service
 
@@ -17,6 +19,7 @@ router = APIRouter(prefix="/analytics", tags=["Analytics"])
     summary="Record analytics event",
     description="Captures client-side customer interaction, product view, or funnel step.",
 )
+@limiter.limit(settings.rate_limit.analytics_limit)
 async def record_event(
     payload: EventCreate,
     request: Request,
@@ -41,6 +44,7 @@ async def record_event(
     summary="Batch record analytics events",
     description="Captures multiple queued storefront interactions in a single network roundtrip.",
 )
+@limiter.limit(settings.rate_limit.analytics_limit)
 async def record_events_batch(
     payload: EventBatchCreate,
     request: Request,

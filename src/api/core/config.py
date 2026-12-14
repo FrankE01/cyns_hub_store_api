@@ -138,6 +138,51 @@ class NotificationConfig(BaseSettings):
     )
 
 
+class RateLimitConfig(BaseSettings):
+    """API rate limiting configuration."""
+
+    enabled: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("RATE_LIMIT_ENABLED", "rate_limit_enabled"),
+        description="Whether request rate limiting is enforced",
+    )
+    default_limit: str = Field(
+        default="200/minute",
+        validation_alias=AliasChoices("RATE_LIMIT_DEFAULT", "rate_limit_default"),
+        description="Global fallback rate limit",
+    )
+    auth_limit: str = Field(
+        default="10/minute",
+        validation_alias=AliasChoices("RATE_LIMIT_AUTH", "rate_limit_auth"),
+        description="Strict rate limit for login, token refresh, and admin setup",
+    )
+    checkout_limit: str = Field(
+        default="10/minute",
+        validation_alias=AliasChoices("RATE_LIMIT_CHECKOUT", "rate_limit_checkout"),
+        description="Rate limit for public order creation",
+    )
+    payment_limit: str = Field(
+        default="15/minute",
+        validation_alias=AliasChoices("RATE_LIMIT_PAYMENT", "rate_limit_payment"),
+        description="Rate limit for payment initialization, verification, and manual submission",
+    )
+    tracking_limit: str = Field(
+        default="30/minute",
+        validation_alias=AliasChoices("RATE_LIMIT_TRACKING", "rate_limit_tracking"),
+        description="Rate limit for public order tracking lookups",
+    )
+    analytics_limit: str = Field(
+        default="120/minute",
+        validation_alias=AliasChoices("RATE_LIMIT_ANALYTICS", "rate_limit_analytics"),
+        description="Rate limit for storefront analytics event ingestion",
+    )
+    webhook_limit: str = Field(
+        default="100/minute",
+        validation_alias=AliasChoices("RATE_LIMIT_WEBHOOK", "rate_limit_webhook"),
+        description="Rate limit for payment gateway webhook callbacks",
+    )
+
+
 class Config(BaseSettings):
     """Global application settings."""
 
@@ -156,6 +201,9 @@ class Config(BaseSettings):
 
     # Notifications & Alerts
     notifications: NotificationConfig = Field(default_factory=NotificationConfig)
+
+    # Rate Limiting
+    rate_limit: RateLimitConfig = Field(default_factory=RateLimitConfig)
 
     # Authentication & Security
     jwt_secret_key: str = "cyns-hub-super-secret-key-change-in-production-min-32-chars"
