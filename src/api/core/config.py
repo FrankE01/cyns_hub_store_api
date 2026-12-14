@@ -3,9 +3,10 @@ from functools import lru_cache
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as pkg_version
 from pathlib import Path
+from typing import Annotated
 
-from pydantic import AliasChoices, Field
-from pydantic_settings import BaseSettings
+from pydantic import AliasChoices, Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode
 
 PROJECT_ROOT: Path = Path(__file__).resolve().parents[3]
 
@@ -183,6 +184,63 @@ class RateLimitConfig(BaseSettings):
     )
 
 
+class CorsConfig(BaseSettings):
+    """Strict CORS configuration allowing explicit storefront and admin origins."""
+
+    allowed_origins: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["http://localhost:3000"],
+        validation_alias=AliasChoices("CORS_ORIGINS", "cors_origins"),
+        description="Comma-separated list of allowed storefront and admin origins",
+    )
+    allow_credentials: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "CORS_ALLOW_CREDENTIALS", "cors_allow_credentials"
+        ),
+        description="Whether cookies/credentials are allowed (False for Bearer JWT)",
+    )
+    allow_methods: list[str] = Field(
+        default_factory=lambda: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        description="Explicit HTTP methods allowed for cross-origin requests",
+    )
+    allow_headers: list[str] = Field(
+        default_factory=lambda: ["Authorization", "Content-Type"],
+        description="Explicit request headers allowed for cross-origin requests",
+    )
+    expose_headers: list[str] = Field(
+        default_factory=lambda: [
+            "RateLimit-Limit",
+            "RateLimit-Remaining",
+            "RateLimit-Reset",
+            "Retry-After",
+        ],
+        description="Response headers exposed to browser clients",
+    )
+    max_age: int = Field(
+        default=600,
+        description="Preflight cache duration in seconds",
+    )
+
+    @field_validator("allowed_origins", mode="before")
+    @classmethod
+    def parse_allowed_origins(cls, value: str | list[str]) -> list[str]:
+        if isinstance(value, str):
+            raw_origins = value.split(",")
+        elif isinstance(value, list):
+            raw_origins = value
+        else:
+            raise ValueError("allowed_origins must be a list or comma-separated string")
+
+        origins = [
+            origin.strip().rstrip("/") for origin in raw_origins if origin.strip()
+        ]
+        if "*" in origins:
+            raise ValueError(
+                "Wildcard '*' is not permitted in CORS_ORIGINS; specify explicit origins."
+            )
+        return origins
+
+
 class Config(BaseSettings):
     """Global application settings."""
 
@@ -204,6 +262,9 @@ class Config(BaseSettings):
 
     # Rate Limiting
     rate_limit: RateLimitConfig = Field(default_factory=RateLimitConfig)
+
+    # CORS
+    cors: CorsConfig = Field(default_factory=CorsConfig)
 
     # Authentication & Security
     jwt_secret_key: str = "cyns-hub-super-secret-key-change-in-production-min-32-chars"
