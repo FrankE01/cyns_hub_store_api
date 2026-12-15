@@ -2467,6 +2467,53 @@
           }
         ]
       }
+    },
+    "/api/v1/admin/media/upload-signature": {
+      "post": {
+        "tags": [
+          "Admin Media"
+        ],
+        "summary": "Generate signed Cloudinary upload payload",
+        "description": "Protected admin endpoint returning signed direct-to-Cloudinary upload fields.",
+        "operationId": "create_upload_signature_api_v1_admin_media_upload_signature_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadSignatureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadSignatureResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3536,6 +3583,16 @@
         "type": "object",
         "title": "ManualPaymentVerifyRequest",
         "description": "Admin payload to verify direct mobile money payment."
+      },
+      "MediaFolder": {
+        "type": "string",
+        "enum": [
+          "products",
+          "categories",
+          "cms"
+        ],
+        "title": "MediaFolder",
+        "description": "Permitted storefront asset folders."
       },
       "NotificationChannel": {
         "type": "string",
@@ -5825,6 +5882,80 @@
         ],
         "title": "TopSellingProductResponse",
         "description": "Product sales performance metrics."
+      },
+      "UploadSignatureRequest": {
+        "properties": {
+          "folder": {
+            "$ref": "#/components/schemas/MediaFolder"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type",
+            "description": "MIME type of the image (image/jpeg, image/png, image/webp)"
+          },
+          "file_size": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "File Size",
+            "description": "File size in bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folder",
+          "content_type",
+          "file_size"
+        ],
+        "title": "UploadSignatureRequest",
+        "description": "Request payload for generating a signed Cloudinary upload."
+      },
+      "UploadSignatureResponse": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "default": "cloudinary"
+          },
+          "upload_url": {
+            "type": "string",
+            "title": "Upload Url"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method",
+            "default": "POST"
+          },
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Fields"
+          },
+          "public_id": {
+            "type": "string",
+            "title": "Public Id"
+          },
+          "public_url": {
+            "type": "string",
+            "title": "Public Url"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "upload_url",
+          "fields",
+          "public_id",
+          "public_url",
+          "expires_at"
+        ],
+        "title": "UploadSignatureResponse",
+        "description": "Signed direct-to-Cloudinary upload parameters returned to admin clients."
       },
       "UserCreate": {
         "properties": {
