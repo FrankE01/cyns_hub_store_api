@@ -87,7 +87,7 @@ async def test_quote_calculation_accra_and_free_delivery(mock_db: AsyncMock) -> 
 
     mock_db.get.return_value = product
 
-    # Case 1: Subtotal 200 (< 500) within Accra -> 25 GHS delivery
+    # Case 1: Subtotal 200 (< 600) within Accra -> 35 GHS delivery
     quote1 = await OrderService.calculate_quote(
         mock_db,
         QuoteRequest(
@@ -96,8 +96,8 @@ async def test_quote_calculation_accra_and_free_delivery(mock_db: AsyncMock) -> 
         ),
     )
     assert quote1.subtotal == Decimal("200.00")
-    assert quote1.delivery_fee == Decimal("25.00")
-    assert quote1.total == Decimal("225.00")
+    assert quote1.delivery_fee == Decimal("35.00")
+    assert quote1.total == Decimal("235.00")
     assert quote1.free_delivery_applied is False
     assert quote1.can_checkout is True
 

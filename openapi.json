@@ -2398,6 +2398,75 @@
           }
         }
       }
+    },
+    "/api/v1/storefront/config": {
+      "get": {
+        "tags": [
+          "Storefront CMS"
+        ],
+        "summary": "Get storefront CMS and store policy configuration",
+        "description": "Public endpoint returning announcement bar, hero, curated collections, and store policies.",
+        "operationId": "get_storefront_config_api_v1_storefront_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontConfigResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/cms/storefront": {
+      "patch": {
+        "tags": [
+          "Admin CMS"
+        ],
+        "summary": "Update storefront CMS and store policy configuration",
+        "description": "Protected admin endpoint to update any subset of storefront CMS sections or policies.",
+        "operationId": "update_storefront_config_api_v1_admin_cms_storefront_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorefrontConfigUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontConfigResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2551,6 +2620,38 @@
         ],
         "title": "AnalyticsOverviewResponse",
         "description": "Executive summary of store performance and revenue."
+      },
+      "AnnouncementConfig": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Text"
+          },
+          "link_text": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Link Text",
+            "default": ""
+          },
+          "link_href": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Link Href",
+            "default": "/shop"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "AnnouncementConfig",
+        "description": "Top storefront announcement bar configuration."
       },
       "CampaignAttributionResponse": {
         "properties": {
@@ -2815,6 +2916,53 @@
         },
         "type": "object",
         "title": "CategoryUpdate"
+      },
+      "CuratedCollectionItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "tag": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Tag",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "link_text": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Link Text",
+            "default": "Shop Now"
+          },
+          "link_href": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Link Href"
+          },
+          "image": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Image",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "link_href"
+        ],
+        "title": "CuratedCollectionItem",
+        "description": "Curated collection card displayed on the storefront homepage."
       },
       "EventBatchCreate": {
         "properties": {
@@ -3132,6 +3280,50 @@
         },
         "type": "object",
         "title": "Health"
+      },
+      "HeroConfig": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Headline"
+          },
+          "subheadline": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Subheadline",
+            "default": ""
+          },
+          "background_image": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Background Image",
+            "default": ""
+          },
+          "cta_text": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Cta Text",
+            "default": "Explore Collection"
+          },
+          "cta_link": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Cta Link",
+            "default": "/shop"
+          },
+          "show_logo": {
+            "type": "boolean",
+            "title": "Show Logo",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline"
+        ],
+        "title": "HeroConfig",
+        "description": "Homepage hero banner configuration."
       },
       "ImageCreate": {
         "properties": {
@@ -5304,6 +5496,207 @@
         ],
         "title": "SourceChannel",
         "description": "Social acquisition and attribution channels."
+      },
+      "StorePoliciesConfig-Input": {
+        "properties": {
+          "free_delivery_threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Free Delivery Threshold",
+            "description": "Subtotal threshold in GHS above which delivery is free",
+            "default": "600.00"
+          },
+          "accra_delivery_fee": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Accra Delivery Fee",
+            "description": "Standard Greater Accra delivery fee in GHS",
+            "default": "35.00"
+          },
+          "outside_accra_delivery_fee": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Outside Accra Delivery Fee",
+            "description": "Standard delivery fee outside Greater Accra in GHS",
+            "default": "65.00"
+          },
+          "whatsapp_number": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Whatsapp Number",
+            "default": "233240000000"
+          },
+          "momo_number": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Momo Number",
+            "default": "024 123 4567"
+          },
+          "momo_account_name": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Momo Account Name",
+            "default": "CYNTHIA E. / CYN'S HUB"
+          }
+        },
+        "type": "object",
+        "title": "StorePoliciesConfig",
+        "description": "Delivery pricing and direct Mobile Money / WhatsApp store policies."
+      },
+      "StorePoliciesConfig-Output": {
+        "properties": {
+          "free_delivery_threshold": {
+            "type": "string",
+            "title": "Free Delivery Threshold",
+            "description": "Subtotal threshold in GHS above which delivery is free",
+            "default": "600.00"
+          },
+          "accra_delivery_fee": {
+            "type": "string",
+            "title": "Accra Delivery Fee",
+            "description": "Standard Greater Accra delivery fee in GHS",
+            "default": "35.00"
+          },
+          "outside_accra_delivery_fee": {
+            "type": "string",
+            "title": "Outside Accra Delivery Fee",
+            "description": "Standard delivery fee outside Greater Accra in GHS",
+            "default": "65.00"
+          },
+          "whatsapp_number": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Whatsapp Number",
+            "default": "233240000000"
+          },
+          "momo_number": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Momo Number",
+            "default": "024 123 4567"
+          },
+          "momo_account_name": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Momo Account Name",
+            "default": "CYNTHIA E. / CYN'S HUB"
+          }
+        },
+        "type": "object",
+        "title": "StorePoliciesConfig",
+        "description": "Delivery pricing and direct Mobile Money / WhatsApp store policies."
+      },
+      "StorefrontConfigResponse": {
+        "properties": {
+          "announcement": {
+            "$ref": "#/components/schemas/AnnouncementConfig"
+          },
+          "hero": {
+            "$ref": "#/components/schemas/HeroConfig"
+          },
+          "curated_collections": {
+            "items": {
+              "$ref": "#/components/schemas/CuratedCollectionItem"
+            },
+            "type": "array",
+            "title": "Curated Collections"
+          },
+          "policies": {
+            "$ref": "#/components/schemas/StorePoliciesConfig-Output"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "announcement",
+          "hero",
+          "policies"
+        ],
+        "title": "StorefrontConfigResponse",
+        "description": "Full storefront CMS and store policy configuration."
+      },
+      "StorefrontConfigUpdate": {
+        "properties": {
+          "announcement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnnouncementConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hero": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeroConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "curated_collections": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CuratedCollectionItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curated Collections"
+          },
+          "policies": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StorePoliciesConfig-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "StorefrontConfigUpdate",
+        "description": "Partial update payload for storefront CMS and store policies."
       },
       "TestSMSRequest": {
         "properties": {

@@ -235,7 +235,7 @@ async def test_e2e_instock_paystack_purchase_to_completion(
     product, variant = _make_instock_product()
     e2e_db.seed_product(product)
 
-    # 1. Checkout quote (2 x 200 GHS = 400 GHS + 25 GHS Accra delivery = 425 GHS)
+    # 1. Checkout quote (2 x 200 GHS = 400 GHS + 35 GHS Accra delivery = 435 GHS)
     quote_resp = await async_client.post(
         "/api/v1/checkout/quote",
         json={
@@ -252,8 +252,8 @@ async def test_e2e_instock_paystack_purchase_to_completion(
     assert quote_resp.status_code == 200
     quote = quote_resp.json()
     assert Decimal(quote["subtotal"]) == Decimal("400.00")
-    assert Decimal(quote["delivery_fee"]) == Decimal("25.00")
-    assert Decimal(quote["total"]) == Decimal("425.00")
+    assert Decimal(quote["delivery_fee"]) == Decimal("35.00")
+    assert Decimal(quote["total"]) == Decimal("435.00")
 
     # 2. Submit order (stock decrements 5 -> 3)
     with patch(
