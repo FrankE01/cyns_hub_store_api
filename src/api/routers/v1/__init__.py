@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from api.routers.v1.admin_analytics import router as admin_analytics_router
 from api.routers.v1.admin_catalog import router as admin_catalog_router
 from api.routers.v1.admin_cms import router as admin_cms_router
+from api.routers.v1.admin_media import router as admin_media_router
 from api.routers.v1.admin_notifications import (
     router as admin_notifications_router,
 )
@@ -34,5 +35,6 @@ v1_router.include_router(admin_analytics_router, prefix="/api/v1")
 v1_router.include_router(admin_notifications_router, prefix="/api/v1")
 v1_router.include_router(cms_router, prefix="/api/v1")
 v1_router.include_router(admin_cms_router, prefix="/api/v1")
+v1_router.include_router(admin_media_router, prefix="/api/v1")
 
 __all__ = ["v1_router"]

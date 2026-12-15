@@ -34,6 +34,9 @@ DEV_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5432/cyns_h
 DEV_JWT_SECRET_KEY = "cyns-hub-super-secret-key-change-in-production-min-32-chars"
 DEV_PAYSTACK_SECRET_KEY = "sk_test_mock_secret_key_for_dev"
 DEV_PAYSTACK_PUBLIC_KEY = "pk_test_mock_public_key_for_dev"
+DEV_CLOUDINARY_CLOUD_NAME = "mock_cloudinary_cloud"
+DEV_CLOUDINARY_API_KEY = "mock_cloudinary_api_key"
+DEV_CLOUDINARY_API_SECRET = "mock_cloudinary_api_secret"
 
 
 class DatabaseConfig(BaseSettings):
@@ -247,6 +250,38 @@ class CorsConfig(BaseSettings):
         return origins
 
 
+class MediaConfig(BaseSettings):
+    """Cloudinary direct-to-storage media upload configuration."""
+
+    provider: str = Field(
+        default="cloudinary",
+        validation_alias=AliasChoices("MEDIA_PROVIDER", "media_provider"),
+        description="Active media storage provider",
+    )
+    cloudinary_cloud_name: str = Field(
+        default=DEV_CLOUDINARY_CLOUD_NAME,
+        validation_alias=AliasChoices("CLOUDINARY_CLOUD_NAME", "cloudinary_cloud_name"),
+        description="Cloudinary cloud name",
+    )
+    cloudinary_api_key: str = Field(
+        default=DEV_CLOUDINARY_API_KEY,
+        validation_alias=AliasChoices("CLOUDINARY_API_KEY", "cloudinary_api_key"),
+        description="Cloudinary API key",
+    )
+    cloudinary_api_secret: str = Field(
+        default=DEV_CLOUDINARY_API_SECRET,
+        validation_alias=AliasChoices("CLOUDINARY_API_SECRET", "cloudinary_api_secret"),
+        description="Cloudinary API secret used to sign upload payloads",
+    )
+    max_file_size_bytes: int = Field(
+        default=5 * 1024 * 1024,
+        validation_alias=AliasChoices(
+            "MEDIA_MAX_FILE_SIZE_BYTES", "media_max_file_size_bytes"
+        ),
+        description="Maximum allowed upload size in bytes (default 5 MB)",
+    )
+
+
 class Config(BaseSettings):
     """Global application settings."""
 
@@ -268,6 +303,9 @@ class Config(BaseSettings):
 
     # Rate Limiting
     rate_limit: RateLimitConfig = Field(default_factory=RateLimitConfig)
+
+    # Media Storage (Cloudinary)
+    media: MediaConfig = Field(default_factory=MediaConfig)
 
     # CORS
     cors: CorsConfig = Field(default_factory=CorsConfig)
