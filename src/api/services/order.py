@@ -69,16 +69,21 @@ class OrderService:
     # ---------------------------------------------------------
     @staticmethod
     def calculate_delivery_fee(
-        delivery_region: str, subtotal: Decimal
+        delivery_region: str,
+        subtotal: Decimal,
+        *,
+        free_delivery_threshold: Decimal = FREE_DELIVERY_THRESHOLD,
+        accra_delivery_fee: Decimal = ACCRA_DELIVERY_FEE,
+        outside_accra_delivery_fee: Decimal = OUTSIDE_ACCRA_DELIVERY_FEE,
     ) -> tuple[Decimal, bool]:
         """Calculates delivery charge based on Ghana region and free delivery threshold."""
-        if subtotal >= FREE_DELIVERY_THRESHOLD:
+        if subtotal >= free_delivery_threshold:
             return Decimal("0.00"), True
 
         region_lower = delivery_region.lower().strip()
         if "accra" in region_lower:
-            return ACCRA_DELIVERY_FEE, False
-        return OUTSIDE_ACCRA_DELIVERY_FEE, False
+            return accra_delivery_fee, False
+        return outside_accra_delivery_fee, False
 
     @staticmethod
     async def calculate_quote(
@@ -185,8 +190,17 @@ class OrderService:
                 )
             )
 
+        from api.services.cms import CMSService
+
+        storefront_config = await CMSService.get_storefront_config(db)
+        policies = storefront_config.policies
+
         delivery_fee, free_delivery = OrderService.calculate_delivery_fee(
-            payload.delivery_region, subtotal
+            payload.delivery_region,
+            subtotal,
+            free_delivery_threshold=policies.free_delivery_threshold,
+            accra_delivery_fee=policies.accra_delivery_fee,
+            outside_accra_delivery_fee=policies.outside_accra_delivery_fee,
         )
         total = subtotal + delivery_fee
 

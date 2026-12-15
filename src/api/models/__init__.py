@@ -8,6 +8,7 @@ from api.models.catalog import (
     ProductImage,
     ProductVariant,
 )
+from api.models.cms import StoreSetting
 from api.models.notification import (
     NotificationChannel,
     NotificationLog,
@@ -46,6 +47,7 @@ __all__ = [
     "ProductImage",
     "ProductVariant",
     "SourceChannel",
+    "StoreSetting",
     "TimestampMixin",
     "UUIDPrimaryKeyMixin",
     "User",
