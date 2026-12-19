@@ -3,6 +3,11 @@ FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 
 WORKDIR /app
 
+# Coolify HTTP health checks run inside the container and need curl or wget.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 # Enable bytecode compilation and use copy instead of hardlinks for containers
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -23,6 +28,10 @@ RUN uv sync --frozen --no-dev
 ENV PATH="/app/.venv/bin:$PATH"
 
 EXPOSE 8000
+
+# Used when Coolify's dashboard health check is disabled. Path matches GET /api/v1/.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+    CMD curl --fail --silent --show-error http://localhost:8000/api/v1/ > /dev/null || exit 1
 
 # Run using FastAPI CLI in production mode (defaults to 0.0.0.0:8000)
 CMD ["fastapi", "run"]
